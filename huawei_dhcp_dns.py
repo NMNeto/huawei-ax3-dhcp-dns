@@ -32,7 +32,7 @@ from datetime import datetime
 from http.cookiejar import CookieJar
 from urllib import error, request
 
-DEFAULT_ROUTER = "172.16.10.1"
+DEFAULT_ROUTER = "192.168.3.1"
 DEFAULT_USERNAME = "admin"
 
 
@@ -213,6 +213,19 @@ def _error_text(resp):
     return ", ".join(parts) if parts else json.dumps(resp)[:300]
 
 
+def validate_router_ip(value):
+    value = (value or "").strip()
+    try:
+        ip = ipaddress.ip_address(value)
+    except ValueError:
+        raise ValueError("Router IP must be a valid IPv4 address, for example %s" % DEFAULT_ROUTER)
+    if ip.version != 4:
+        raise ValueError("Router IP must be an IPv4 address.")
+    if ip.is_unspecified or ip.is_multicast or ip.is_loopback or str(ip) == "255.255.255.255":
+        raise ValueError("Router IP must be a normal IPv4 address on your local network.")
+    return str(ip)
+
+
 def validate_dns(value, label):
     value = (value or "").strip()
     try:
@@ -226,6 +239,41 @@ def validate_dns(value, label):
     if str(ip) == "255.255.255.255":
         raise ValueError("%s cannot be the broadcast address." % label)
     return str(ip)
+
+
+def ask_router_ip():
+    """Ask whether the router is at the default IP; otherwise read a custom IP."""
+    while True:
+        try:
+            answer = input(
+                "Is your router at the default IP %s? [Y/n]: " % DEFAULT_ROUTER
+            ).strip().lower()
+        except EOFError:
+            print()
+            return DEFAULT_ROUTER
+
+        if answer in ("", "y", "yes"):
+            return DEFAULT_ROUTER
+
+        if answer in ("n", "no"):
+            while True:
+                try:
+                    value = input(
+                        "Enter the router IP address (example %s): " % DEFAULT_ROUTER
+                    ).strip()
+                except EOFError:
+                    print("\nNo IP address entered.")
+                    raise SystemExit(1)
+                try:
+                    return validate_router_ip(value)
+                except ValueError as exc:
+                    print("  Error:", exc)
+
+        # Convenience: allow the user to type the IP directly at the first question.
+        try:
+            return validate_router_ip(answer)
+        except ValueError:
+            print("  Please answer y (yes) or n (no), or type the router IP address.")
 
 
 def prompt_dns():
@@ -264,8 +312,9 @@ def main():
         description="Change the DNS servers handed out by the router's DHCP server "
                     "(Huawei WiFi AX3). Run without arguments for interactive mode."
     )
-    parser.add_argument("--router", default=DEFAULT_ROUTER,
-                        help="Router IP address (default: %s)" % DEFAULT_ROUTER)
+    parser.add_argument("--router", default=None,
+                        help="Router IP address (default: %s). If omitted, the script "
+                             "asks whether to use the default." % DEFAULT_ROUTER)
     parser.add_argument("--username", default=DEFAULT_USERNAME,
                         help="Router admin username (default: %s)" % DEFAULT_USERNAME)
     parser.add_argument("--password",
@@ -286,6 +335,16 @@ def main():
                         help="Print extra debugging information.")
     args = parser.parse_args()
 
+    if args.router is not None:
+        try:
+            router_ip = validate_router_ip(args.router)
+        except ValueError as exc:
+            print("ERROR:", exc)
+            return 1
+    else:
+        router_ip = ask_router_ip()
+    print("Using router at %s" % router_ip)
+
     password = args.password or os.environ.get("HUAWEI_ROUTER_PASSWORD")
     if not password:
         try:
@@ -294,7 +353,7 @@ def main():
             print("\nCancelled.")
             return 1
 
-    router = HuaweiRouter(args.router, use_https=args.https, debug=args.debug)
+    router = HuaweiRouter(router_ip, use_https=args.https, debug=args.debug)
 
     try:
         router.login(args.username, password)

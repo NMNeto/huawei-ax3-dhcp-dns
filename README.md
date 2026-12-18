@@ -33,7 +33,7 @@ What it does **not** change:
    - Linux/macOS: check with `python3 --version`
    - Windows: install from https://www.python.org/downloads/ and tick **"Add python.exe to PATH"** during setup.
 3. The **router administrator password** (the password used to log in to the router's web panel — not necessarily the Wi-Fi password).
-4. The router IP address. **The script defaults to `172.16.10.1`**. If your router uses another address (Huawei's factory default is usually `192.168.3.1`), pass `--router <IP>` or edit `DEFAULT_ROUTER` at the top of the script.
+4. The router IP address. **The script uses `192.168.3.1` as the default** (Huawei's usual factory default) and asks you to confirm it. If your router uses a different address, answer `n` and type the correct IP. You can also pass `--router <IP>` to skip the question or edit `DEFAULT_ROUTER` at the top of the script.
 
 No internet connection is required — the script only talks to the router on your local network.
 
@@ -67,13 +67,24 @@ py huawei_dhcp_dns.py
 
 (If `py` is not recognized, try `python huawei_dhcp_dns.py`.)
 
-If your router is not at `172.16.10.1`, add `--router` with the correct IP:
+### 4. Confirm the router IP address
+
+The script asks:
+
+```text
+Is your router at the default IP 192.168.3.1? [Y/n]:
+```
+
+- Press **Enter** (or type `y`) if your router is at `192.168.3.1`.
+- If your router uses another address, type `n`, press Enter, and then type the correct IP when asked (for example `172.16.10.1`).
+
+If you prefer to skip this question, pass the router IP with `--router`:
 
 ```bash
 python3 huawei_dhcp_dns.py --router 192.168.3.1
 ```
 
-### 4. Enter the router admin password
+### 5. Enter the router admin password
 
 ```text
 Router admin password (typing is hidden):
@@ -94,7 +105,7 @@ Current DHCP settings on the router:
 
 (Your addresses and values may be different.)
 
-### 5. Answer the prompts
+### 6. Answer the prompts
 
 ```text
 Do you want to change these DNS servers? [y/N]: y
@@ -114,7 +125,7 @@ Type YES to apply this change:
 
 Type `YES` (uppercase) and press Enter.
 
-### 6. Done
+### 7. Done
 
 ```text
 Backup of the previous settings saved to: /path/to/huawei_lan_server_backup_20260101-120000.json
@@ -174,7 +185,7 @@ python3 huawei_dhcp_dns.py --set <OLD_PRIMARY> <OLD_SECONDARY>
 | `--set PRIMARY SECONDARY` | Set new primary and secondary DNS (asks for confirmation) |
 | `--yes`, `-y` | Skip the `Type YES` confirmation |
 | `--dry-run` | Show what would change without saving anything |
-| `--router IP` | Router IP address (default: `172.16.10.1`) |
+| `--router IP` | Router IP address (default: `192.168.3.1`). If omitted, the script asks whether to use the default. |
 | `--username USER` | Router admin username (default: `admin`) |
 | `--https` | Use HTTPS instead of HTTP (accepts the router's self-signed certificate) |
 | `--backup FILE` | Path/filename for the backup JSON |
@@ -207,9 +218,9 @@ python3 huawei_dhcp_dns.py --set 1.1.1.1 1.0.0.1 --yes
 
 ## Troubleshooting
 
-**`Could not reach the router at http://172.16.10.1`**
+**`Could not reach the router at http://192.168.3.1`**
 - Make sure you are connected to the router's Wi-Fi or cable network.
-- Check the router IP in a browser (`http://172.16.10.1`). If it is different, use `--router <IP>`.
+- Check the router IP in a browser (`http://192.168.3.1`). If it is different, run the script again and type `n` when asked for the IP, then enter the correct address — or use `--router <IP>`.
 
 **`wrong router admin password`**
 - Use the router administrator password, not the Wi-Fi password (unless they are the same).
