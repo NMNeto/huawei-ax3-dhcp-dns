@@ -1,0 +1,17 @@
+# Local backup files created before changing DNS settings
+huawei_lan_server_backup_*.json
+
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Editor/OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
